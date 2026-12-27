@@ -1,0 +1,17 @@
+# Environment and secrets
+.env
+**/.env
+
+# Python
+venv/
+**/venv/
+__pycache__/
+*.pyc
+db.sqlite3
+
+# Node
+node_modules/
+dist/
+
+# Editor
+.vscode/
