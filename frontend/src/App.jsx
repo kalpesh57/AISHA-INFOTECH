@@ -1,4 +1,9 @@
-import { BrowserRouter, Routes, Route } from "react-router-dom";
+import {
+  BrowserRouter,
+  Routes,
+  Route,
+  useLocation,
+} from "react-router-dom";
 
 import Navbar from "./components/Navbar";
 import Footer from "./components/Footer";
@@ -10,11 +15,17 @@ import Portfolio from "./pages/Portfolio";
 import Industries from "./pages/Industries";
 import Blog from "./pages/Blog";
 import Contact from "./pages/Contact";
+import BlogDetails from "./pages/BlogDetails";
+import AdminDashboard from "./admin/AdminDashboard";
 
-function App() {
+function AppLayout() {
+  const location = useLocation();
+
+  const isAdminPage = location.pathname.startsWith("/admin");
+
   return (
-    <BrowserRouter>
-      <Navbar />
+    <>
+      {!isAdminPage && <Navbar />}
 
       <Routes>
         <Route path="/" element={<Home />} />
@@ -23,10 +34,20 @@ function App() {
         <Route path="/portfolio" element={<Portfolio />} />
         <Route path="/industries" element={<Industries />} />
         <Route path="/blog" element={<Blog />} />
+        <Route path="/blog/:slug" element={<BlogDetails />} />
         <Route path="/contact" element={<Contact />} />
+        <Route path="/admin" element={<AdminDashboard />} />
       </Routes>
 
-      <Footer />
+      {!isAdminPage && <Footer />}
+    </>
+  );
+}
+
+function App() {
+  return (
+    <BrowserRouter>
+      <AppLayout />
     </BrowserRouter>
   );
 }

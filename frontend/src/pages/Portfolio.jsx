@@ -1,63 +1,49 @@
 
+import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
+import { getProjects } from "../api/api";
 
 function Portfolio() {
-  const projects = [
-    {
-      number: "01",
-      title: "Business Website",
-      category: "WEB DEVELOPMENT",
-      description:
-        "A professional and responsive website concept designed to create a strong online business presence.",
-      type: "Website Design",
-      visual: "portfolio-visual-one",
-    },
-    {
-      number: "02",
-      title: "E-Commerce Platform",
-      category: "E-COMMERCE",
-      description:
-        "An online shopping platform concept featuring product displays and a customer-friendly shopping experience.",
-      type: "E-Commerce",
-      visual: "portfolio-visual-two",
-    },
-    {
-      number: "03",
-      title: "Business Dashboard",
-      category: "WEB APPLICATION",
-      description:
-        "A custom dashboard concept to organize business information and simplify daily operations.",
-      type: "Web Application",
-      visual: "portfolio-visual-three",
-    },
-    {
-      number: "04",
-      title: "Mobile Application",
-      category: "MOBILE DEVELOPMENT",
-      description:
-        "A mobile application concept focused on convenient access to digital services.",
-      type: "Mobile App",
-      visual: "portfolio-visual-four",
-    },
-    {
-      number: "05",
-      title: "Management System",
-      category: "CUSTOM SOFTWARE",
-      description:
-        "A software solution concept designed to organize business activities and workflows.",
-      type: "Custom Software",
-      visual: "portfolio-visual-five",
-    },
-    {
-      number: "06",
-      title: "Website Support",
-      category: "MAINTENANCE",
-      description:
-        "A website maintenance concept focused on updates, performance and reliable support.",
-      type: "Website Maintenance",
-      visual: "portfolio-visual-six",
-    },
-  ];
+  const [projects, setProjects] = useState([]);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState(false);
+
+  useEffect(() => {
+    let isMounted = true;
+
+    const fetchProjects = async () => {
+      try {
+        const data = await getProjects();
+
+        // Supports both paginated and non-paginated API responses.
+        const projectList = Array.isArray(data?.projects)
+          ? data.projects
+          : Array.isArray(data?.results)
+            ? data.results
+            : [];
+
+        if (isMounted) {
+          setProjects(projectList);
+        }
+      } catch (err) {
+        console.error("Portfolio Projects Error:", err);
+
+        if (isMounted) {
+          setError(true);
+        }
+      } finally {
+        if (isMounted) {
+          setLoading(false);
+        }
+      }
+    };
+
+    fetchProjects();
+
+    return () => {
+      isMounted = false;
+    };
+  }, []);
 
   return (
     <main className="portfolio-page">
@@ -76,12 +62,12 @@ function Portfolio() {
         </h1>
 
         <p className="portfolio-intro">
-          Explore our project concepts and the digital
-          solutions we can create for businesses.
+          Explore our projects and digital solutions
+          created to help businesses grow.
         </p>
       </section>
 
-      {/* Portfolio Projects */}
+      {/* Dynamic Portfolio Projects */}
 
       <section className="portfolio-list-section">
         <div className="container">
@@ -91,50 +77,90 @@ function Portfolio() {
               <p>OUR SHOWCASE</p>
               <h2>Selected Projects</h2>
             </div>
-            <span>06 PROJECT CONCEPTS</span>
+
+            <span>
+              {projects.length.toString().padStart(2, "0")} PROJECTS
+            </span>
           </div>
 
-          <div className="row g-4">
-            {projects.map((project) => (
-              <div
-                className="col-12 col-md-6 col-lg-4"
-                key={project.number}
-              >
-                <article className="portfolio-card h-100">
+          {loading && (
+            <p className="text-center py-5">
+              Loading projects...
+            </p>
+          )}
 
-                  <div className={`portfolio-visual ${project.visual}`}>
-                    <span>{project.number} / {project.category}</span>
-                    <h3>{project.type}</h3>
-                  </div>
+          {!loading && error && (
+            <p className="text-center py-5">
+              Projects are temporarily unavailable.
+              Please try again later.
+            </p>
+          )}
 
-                  <div className="portfolio-card-content">
-                    <p className="portfolio-category">
-                      {project.category}
-                    </p>
+          {!loading && !error && projects.length === 0 && (
+            <p className="text-center py-5">
+              No projects available yet.
+            </p>
+          )}
 
-                    <h3>{project.title}</h3>
+          {!loading && !error && projects.length > 0 && (
+            <div className="row g-4">
 
-                    <p className="portfolio-description">
-                      {project.description}
-                    </p>
+              {projects.map((project, index) => (
+                <div
+                  className="col-12 col-md-6 col-lg-4"
+                  key={project.id}
+                >
+                  <article className="portfolio-card h-100">
 
-                    <Link
-                      to="/contact"
-                      className="portfolio-enquiry-link"
-                    >
-                      Discuss Similar Project →
-                    </Link>
-                  </div>
+                    <div className="portfolio-visual">
 
-                </article>
-              </div>
-            ))}
-          </div>
+                      {project.image ? (
+                        <img
+                          src={project.image}
+                          alt={project.title}
+                          loading="lazy"
+                          decoding="async"
+                        />
+                      ) : (
+                        <div className="portfolio-image-placeholder">
+                          <span>
+                            {String(index + 1).padStart(2, "0")} /{" "}
+                            {project.category_label || "PROJECT"}
+                          </span>
 
-          <p className="portfolio-disclaimer">
-            Note: These are illustrative project concepts,
-            not completed client projects.
-          </p>
+                          <h3>{project.title}</h3>
+                        </div>
+                      )}
+
+                    </div>
+
+                    <div className="portfolio-card-content">
+
+                      <p className="portfolio-category">
+                        {project.category_label || project.category}
+                      </p>
+
+                      <h3>{project.title}</h3>
+
+                      <p className="portfolio-description">
+                        {project.short_description}
+                      </p>
+
+                      <Link
+                        to="/contact"
+                        className="portfolio-enquiry-link"
+                      >
+                        Discuss Similar Project →
+                      </Link>
+
+                    </div>
+
+                  </article>
+                </div>
+              ))}
+
+            </div>
+          )}
 
         </div>
       </section>

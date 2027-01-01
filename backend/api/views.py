@@ -2,6 +2,13 @@
 from rest_framework.decorators import api_view
 from rest_framework.response import Response
 from rest_framework.pagination import PageNumberPagination
+from .models import (
+    Service,
+    Project,
+    Testimonial,
+    Blog,
+    ContactEnquiry,
+)
 
 from .models import Service, Project
 
@@ -127,3 +134,216 @@ def featured_projects_api(request):
         "count": len(data),
         "projects": data,
     })
+@api_view(["GET"])
+def testimonial_list_api(request):
+    testimonials = Testimonial.objects.filter(
+        is_active=True
+    ).order_by("display_order", "-created_at")
+
+    paginator = PageNumberPagination()
+    paginator.page_size = 10
+
+    page = paginator.paginate_queryset(testimonials, request)
+
+    data = [
+        {
+            "id": testimonial.id,
+            "client_name": testimonial.client_name,
+            "designation": testimonial.designation,
+            "company": testimonial.company,
+            "feedback": testimonial.feedback,
+            "rating": testimonial.rating,
+        }
+        for testimonial in page
+    ]
+
+    return paginator.get_paginated_response(data)
+
+
+@api_view(["GET"])
+def featured_testimonials_api(request):
+    testimonials = Testimonial.objects.filter(
+        is_active=True,
+        is_featured=True
+    ).order_by("display_order", "-created_at")[:6]
+
+    data = [
+        {
+            "id": testimonial.id,
+            "client_name": testimonial.client_name,
+            "designation": testimonial.designation,
+            "company": testimonial.company,
+            "feedback": testimonial.feedback,
+            "rating": testimonial.rating,
+        }
+        for testimonial in testimonials
+    ]
+
+    return Response({
+        "success": True,
+        "count": len(data),
+        "testimonials": data,
+    })
+
+
+# Blog List API
+@api_view(["GET"])
+def blog_list_api(request):
+    blogs = Blog.objects.filter(
+        is_published=True
+    ).order_by("-published_at", "-created_at")
+
+    paginator = PageNumberPagination()
+    paginated_blogs = paginator.paginate_queryset(
+        blogs,
+        request,
+        view=None,
+    )
+
+    data = []
+
+    for blog in paginated_blogs:
+        data.append({
+            "id": blog.id,
+            "title": blog.title,
+            "slug": blog.slug,
+            "short_description": blog.short_description,
+            "content": blog.content,
+            "featured_image": (
+                request.build_absolute_uri(blog.featured_image.url)
+                if blog.featured_image
+                else None
+            ),
+            "author": blog.author,
+            "published_at": blog.published_at,
+        })
+
+    return paginator.get_paginated_response({
+        "success": True,
+        "blogs": data,
+    })
+
+
+# Featured Blog API
+@api_view(["GET"])
+def featured_blogs_api(request):
+    blogs = Blog.objects.filter(
+        is_published=True,
+        is_featured=True,
+    ).order_by("-published_at", "-created_at")[:3]
+
+    data = []
+
+    for blog in blogs:
+        data.append({
+            "id": blog.id,
+            "title": blog.title,
+            "slug": blog.slug,
+            "short_description": blog.short_description,
+            "featured_image": (
+                request.build_absolute_uri(blog.featured_image.url)
+                if blog.featured_image
+                else None
+            ),
+            "author": blog.author,
+            "published_at": blog.published_at,
+        })
+
+    return Response({
+        "success": True,
+        "count": len(data),
+        "blogs": data,
+    })
+
+# Blog Detail API
+@api_view(["GET"])
+def blog_detail_api(request, slug):
+    blog = Blog.objects.filter(
+        slug=slug,
+        is_published=True,
+    ).first()
+
+    if blog is None:
+        return Response(
+            {
+                "success": False,
+                "message": "Blog not found.",
+            },
+            status=404,
+        )
+
+    data = {
+        "id": blog.id,
+        "title": blog.title,
+        "slug": blog.slug,
+        "short_description": blog.short_description,
+        "content": blog.content,
+        "featured_image": (
+            request.build_absolute_uri(blog.featured_image.url)
+            if blog.featured_image
+            else None
+        ),
+        "author": blog.author,
+        "is_featured": blog.is_featured,
+        "published_at": blog.published_at,
+    }
+
+    return Response({
+        "success": True,
+        "blog": data,
+    })
+
+# Contact Enquiry API
+@api_view(["POST"])
+def contact_enquiry_api(request):
+    name = request.data.get("name", "").strip()
+    email = request.data.get("email", "").strip()
+    phone = request.data.get("phone", "").strip()
+    service = request.data.get("service", "").strip()
+    subject = request.data.get("subject", "").strip()
+    message = request.data.get("message", "").strip()
+
+    if not name or not email or not message:
+        return Response(
+            {
+                "success": False,
+                "message": "Name, email and message are required.",
+            },
+            status=400,
+        )
+
+    if len(name) > 150 or len(email) > 254:
+        return Response(
+            {
+                "success": False,
+                "message": "Name or email is too long.",
+            },
+            status=400,
+        )
+
+    if len(phone) > 20 or len(service) > 150 or len(subject) > 200:
+        return Response(
+            {
+                "success": False,
+                "message": "One or more fields exceed the allowed length.",
+            },
+            status=400,
+        )
+
+    enquiry = ContactEnquiry.objects.create(
+        name=name,
+        email=email,
+        phone=phone,
+        service=service,
+        subject=subject,
+        message=message,
+    )
+
+    return Response(
+        {
+            "success": True,
+            "message": "Your enquiry has been submitted successfully.",
+            "enquiry_id": enquiry.id,
+        },
+        status=201,
+    )

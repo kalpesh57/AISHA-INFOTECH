@@ -1,69 +1,46 @@
 
+import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
+import { getBlogs } from "../api/api";
 
 function Blog() {
-  const articles = [
-    {
-      number: "01",
-      category: "WEB DEVELOPMENT",
-      date: "BUSINESS INSIGHTS",
-      title: "Why Every Business Needs a Professional Website",
-      description:
-        "Understand how a professional website builds brand credibility, improves customer trust and creates new business opportunities.",
-      visual: "blog-visual-one",
-      readTime: "5 MIN READ",
-    },
-    {
-      number: "02",
-      category: "TECHNOLOGY",
-      date: "DIGITAL SOLUTIONS",
-      title: "How Web Applications Help Businesses Grow",
-      description:
-        "Discover how custom web applications can simplify daily operations, improve productivity and support business growth.",
-      visual: "blog-visual-two",
-      readTime: "6 MIN READ",
-    },
-    {
-      number: "03",
-      category: "DIGITAL INNOVATION",
-      date: "FUTURE TECHNOLOGY",
-      title: "The Future of Digital Business",
-      description:
-        "Explore how modern technologies and digital transformation are changing the way businesses operate.",
-      visual: "blog-visual-three",
-      readTime: "4 MIN READ",
-    },
-    {
-      number: "04",
-      category: "E-COMMERCE",
-      date: "ONLINE BUSINESS",
-      title: "Building a Successful Online Store",
-      description:
-        "Learn about the important elements of creating a user-friendly and effective e-commerce experience.",
-      visual: "blog-visual-four",
-      readTime: "5 MIN READ",
-    },
-    {
-      number: "05",
-      category: "MOBILE DEVELOPMENT",
-      date: "APP DEVELOPMENT",
-      title: "Why Mobile Apps Matter for Modern Businesses",
-      description:
-        "Understand how mobile applications can improve customer engagement and make digital services accessible.",
-      visual: "blog-visual-five",
-      readTime: "4 MIN READ",
-    },
-    {
-      number: "06",
-      category: "BUSINESS GROWTH",
-      date: "STARTUP INSIGHTS",
-      title: "Choosing the Right Technology for Your Business",
-      description:
-        "Explore how selecting suitable digital tools can help businesses build efficient and scalable solutions.",
-      visual: "blog-visual-six",
-      readTime: "6 MIN READ",
-    },
-  ];
+  const [blogs, setBlogs] = useState([]);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState(false);
+
+  useEffect(() => {
+    let isMounted = true;
+
+    const fetchBlogs = async () => {
+      try {
+        const data = await getBlogs();
+
+        if (isMounted) {
+          setBlogs(
+            Array.isArray(data?.results?.blogs)
+              ? data.results.blogs
+              : []
+          );
+        }
+      } catch (err) {
+        console.error("Blog Page API Error:", err);
+
+        if (isMounted) {
+          setError(true);
+        }
+      } finally {
+        if (isMounted) {
+          setLoading(false);
+        }
+      }
+    };
+
+    fetchBlogs();
+
+    return () => {
+      isMounted = false;
+    };
+  }, []);
 
   return (
     <main className="blog-page">
@@ -86,7 +63,7 @@ function Blog() {
         </p>
       </section>
 
-      {/* Blog Articles */}
+      {/* Dynamic Blog Articles */}
 
       <section className="blog-list-section">
         <div className="container">
@@ -97,52 +74,76 @@ function Blog() {
               <h2>Latest Insights</h2>
             </div>
 
-            <span>06 ARTICLES</span>
+            <span>{blogs.length} ARTICLES</span>
           </div>
 
-          <div className="row g-4">
-            {articles.map((article) => (
-              <div
-                className="col-12 col-md-6 col-lg-4"
-                key={article.number}
-              >
-                <article className="blog-card h-100">
+          {loading && (
+            <p className="text-center py-5">
+              Loading blogs...
+            </p>
+          )}
 
-                  <div className={`blog-visual ${article.visual}`}>
-                    <span>{article.number}</span>
-                    <p>{article.date}</p>
-                  </div>
+          {!loading && error && (
+            <p className="text-center py-5">
+              Blogs are temporarily unavailable.
+            </p>
+          )}
 
-                  <div className="blog-card-content">
+          {!loading && !error && blogs.length === 0 && (
+            <p className="text-center py-5">
+              No published blogs available yet.
+            </p>
+          )}
 
-                    <div className="blog-meta">
-                      <span>{article.category}</span>
-                      <span>{article.readTime}</span>
+          {!loading && !error && blogs.length > 0 && (
+            <div className="row g-4">
+              {blogs.map((blog) => (
+                <div
+                  className="col-12 col-md-6 col-lg-4"
+                  key={blog.id}
+                >
+                  <article className="blog-card h-100">
+
+                    <div className="blog-visual">
+                      {blog.featured_image ? (
+                        <img
+                          src={blog.featured_image}
+                          alt={blog.title}
+                          loading="lazy"
+                          decoding="async"
+                        />
+                      ) : (
+                        <div className="blog-image-placeholder">
+                          <span>BLOG</span>
+                        </div>
+                      )}
                     </div>
 
-                    <h3>{article.title}</h3>
+                    <div className="blog-card-content">
 
-                    <p className="blog-description">
-                      {article.description}
-                    </p>
+                      <div className="blog-meta">
+                        <span>{blog.author}</span>
+                      </div>
 
-                    <Link
-                      to="/contact"
-                      className="blog-read-link"
-                    >
-                      Discuss This Topic →
-                    </Link>
+                      <h3>{blog.title}</h3>
 
-                  </div>
-                </article>
-              </div>
-            ))}
-          </div>
+                      <p className="blog-description">
+                        {blog.short_description}
+                      </p>
 
-          <p className="blog-note">
-            New articles and technology insights will be
-            published here.
-          </p>
+                      <Link
+                        to={`/blog/${encodeURIComponent(blog.slug)}`}
+                        className="blog-read-link"
+                      >
+                        Read Article →
+                      </Link>
+
+                    </div>
+                  </article>
+                </div>
+              ))}
+            </div>
+          )}
 
         </div>
       </section>

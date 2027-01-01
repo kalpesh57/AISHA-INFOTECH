@@ -1,7 +1,21 @@
 
+import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
+import {
+  getFeaturedTestimonials,
+  getFeaturedProjects,
+} from "../api/api";
 
 function Home() {
+  const [testimonials, setTestimonials] = useState([]);
+  const [projects, setProjects] = useState([]);
+
+  const [loadingTestimonials, setLoadingTestimonials] = useState(true);
+  const [loadingProjects, setLoadingProjects] = useState(true);
+
+  const [testimonialError, setTestimonialError] = useState(false);
+  const [projectError, setProjectError] = useState(false);
+
   const services = [
     {
       number: "01",
@@ -29,8 +43,80 @@ function Home() {
     },
   ];
 
+  // Fetch Featured Testimonials
+  useEffect(() => {
+    let isMounted = true;
+
+    const fetchTestimonials = async () => {
+      try {
+        const data = await getFeaturedTestimonials();
+
+        if (isMounted) {
+          setTestimonials(
+            Array.isArray(data?.testimonials)
+              ? data.testimonials
+              : []
+          );
+        }
+      } catch (error) {
+        console.error("Testimonials API Error:", error);
+
+        if (isMounted) {
+          setTestimonialError(true);
+        }
+      } finally {
+        if (isMounted) {
+          setLoadingTestimonials(false);
+        }
+      }
+    };
+
+    fetchTestimonials();
+
+    return () => {
+      isMounted = false;
+    };
+  }, []);
+
+  // Fetch Featured Projects
+  useEffect(() => {
+    let isMounted = true;
+
+    const fetchProjects = async () => {
+      try {
+        const data = await getFeaturedProjects();
+
+        if (isMounted) {
+          setProjects(
+            Array.isArray(data?.projects)
+              ? data.projects
+              : []
+          );
+        }
+      } catch (error) {
+        console.error("Featured Projects API Error:", error);
+
+        if (isMounted) {
+          setProjectError(true);
+        }
+      } finally {
+        if (isMounted) {
+          setLoadingProjects(false);
+        }
+      }
+    };
+
+    fetchProjects();
+
+    return () => {
+      isMounted = false;
+    };
+  }, []);
+
   return (
     <main className="home-page">
+
+      {/* Hero Section */}
       <section className="hero-section container">
         <div className="hero-content">
           <span className="hero-tagline">
@@ -61,12 +147,11 @@ function Home() {
           </div>
         </div>
 
-        <div className="hero-side-text">
-          <span>IDEAS.</span>
-          <span>DESIGN.</span>
-          <span>DEVELOPMENT.</span>
-        </div>
+        {/* Decorative Dashboard Visual */}
+    
       </section>
+
+      {/* Services Section */}
 
       <section className="services-preview container">
         <div className="section-heading">
@@ -153,7 +238,8 @@ function Home() {
           </div>
         </div>
       </section>
-      {/* Featured Projects */}
+
+      {/* Dynamic Featured Projects */}
 
       <section className="featured-projects container">
         <div className="featured-heading">
@@ -170,50 +256,180 @@ function Home() {
           </Link>
         </div>
 
-        <div className="row g-4">
-          <div className="col-12 col-md-6 col-lg-4">
-            <div className="project-card">
-              <div className="project-visual project-visual-one">
-                <span>01 / WEB DESIGN</span>
-                <h3>Business Website</h3>
-              </div>
+        {loadingProjects && (
+          <p className="text-center py-4">
+            Loading projects...
+          </p>
+        )}
 
-              <div className="project-info">
-                <p>Website Development</p>
-                <h3>Professional Business Website</h3>
-              </div>
+        {!loadingProjects && projectError && (
+          <p className="text-center py-4">
+            Projects are temporarily unavailable.
+          </p>
+        )}
+
+        {!loadingProjects &&
+          !projectError &&
+          projects.length === 0 && (
+            <p className="text-center py-4">
+              No featured projects available yet.
+            </p>
+          )}
+
+        {!loadingProjects &&
+          !projectError &&
+          projects.length > 0 && (
+            <div className="row g-4">
+
+              {projects.map((project) => (
+                <div
+                  className="col-12 col-md-6 col-lg-4"
+                  key={project.id}
+                >
+                  <article className="project-card h-100">
+
+                    <div className="project-visual">
+                      {project.image ? (
+                        <img
+                          src={project.image}
+                          alt={project.title}
+                          loading="lazy"
+                          decoding="async"
+                        />
+                      ) : (
+                        <div className="project-image-placeholder">
+                          <span>
+                            {project.category_label || "PROJECT"}
+                          </span>
+                          <h3>{project.title}</h3>
+                        </div>
+                      )}
+                    </div>
+
+                    <div className="project-info">
+                      <p>
+                        {project.category_label || project.category}
+                      </p>
+
+                      <h3>{project.title}</h3>
+
+                      <p className="project-description">
+                        {project.short_description}
+                      </p>
+
+                      <Link
+                        to="/portfolio"
+                        className="service-link"
+                      >
+                        Explore Project →
+                      </Link>
+                    </div>
+
+                  </article>
+                </div>
+              ))}
+
             </div>
+          )}
+      </section>
+
+      {/* Dynamic Client Testimonials */}
+
+      <section className="testimonials-section">
+        <div className="container">
+
+          <div className="section-heading">
+            <p>CLIENT FEEDBACK</p>
+            <h2>What Our Clients Say</h2>
+            <span>
+              Experiences and feedback from our valued clients.
+            </span>
           </div>
 
-          <div className="col-12 col-md-6 col-lg-4">
-            <div className="project-card">
-              <div className="project-visual project-visual-two">
-                <span>02 / E-COMMERCE</span>
-                <h3>Online Store</h3>
-              </div>
+          {loadingTestimonials && (
+            <p className="text-center">
+              Loading testimonials...
+            </p>
+          )}
 
-              <div className="project-info">
-                <p>E-Commerce Development</p>
-                <h3>Modern Shopping Platform</h3>
-              </div>
-            </div>
-          </div>
+          {!loadingTestimonials && testimonialError && (
+            <p className="text-center">
+              Testimonials are temporarily unavailable.
+            </p>
+          )}
 
-          <div className="col-12 col-md-6 col-lg-4">
-            <div className="project-card">
-              <div className="project-visual project-visual-three">
-                <span>03 / WEB APP</span>
-                <h3>Business Dashboard</h3>
-              </div>
+          {!loadingTestimonials &&
+            !testimonialError &&
+            testimonials.length === 0 && (
+              <p className="text-center">
+                No testimonials available yet.
+              </p>
+            )}
 
-              <div className="project-info">
-                <p>Web Application</p>
-                <h3>Custom Management System</h3>
+          {!loadingTestimonials &&
+            !testimonialError &&
+            testimonials.length > 0 && (
+              <div className="row g-4">
+
+                {testimonials.map((testimonial) => {
+                  const rating = Math.min(
+                    5,
+                    Math.max(0, Number(testimonial.rating) || 0)
+                  );
+
+                  return (
+                    <div
+                      className="col-12 col-md-6 col-lg-4"
+                      key={testimonial.id}
+                    >
+                      <article className="testimonial-card h-100">
+
+                        <div
+                          className="testimonial-rating"
+                          aria-label={`Rating: ${rating} out of 5`}
+                        >
+                          {"★".repeat(rating)}
+                          {"☆".repeat(5 - rating)}
+                        </div>
+
+                        <p className="testimonial-feedback">
+                          “{testimonial.feedback}”
+                        </p>
+
+                        <div className="testimonial-client">
+
+                          <div className="testimonial-avatar">
+                            {testimonial.client_name
+                              ?.trim()
+                              .charAt(0)
+                              .toUpperCase() || "C"}
+                          </div>
+
+                          <div>
+                            <h3>{testimonial.client_name}</h3>
+
+                            {testimonial.designation && (
+                              <p>{testimonial.designation}</p>
+                            )}
+
+                            {testimonial.company && (
+                              <span>{testimonial.company}</span>
+                            )}
+                          </div>
+
+                        </div>
+
+                      </article>
+                    </div>
+                  );
+                })}
+
               </div>
-            </div>
-          </div>
+            )}
+
         </div>
       </section>
+
       {/* Final Call To Action */}
 
       <section className="home-cta-section">
@@ -237,6 +453,7 @@ function Home() {
           </div>
         </div>
       </section>
+
     </main>
   );
 }

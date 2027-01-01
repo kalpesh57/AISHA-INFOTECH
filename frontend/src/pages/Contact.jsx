@@ -10,7 +10,12 @@ function Contact() {
     message: "",
   });
 
+  const [loading, setLoading] = useState(false);
+  const [error, setError] = useState("");
+  const [success, setSuccess] = useState("");
+
   const whatsappNumber = "917043684620";
+  const API_URL = "http://127.0.0.1:9000/api/contact/";
 
   const handleChange = (event) => {
     const { name, value } = event.target;
@@ -21,10 +26,40 @@ function Contact() {
     }));
   };
 
-  const handleSubmit = (event) => {
+  const handleSubmit = async (event) => {
     event.preventDefault();
 
-    const whatsappMessage = `
+    if (loading) return;
+
+    setLoading(true);
+    setError("");
+    setSuccess("");
+
+    // Open WhatsApp window during the user's submit action
+    // to reduce popup-blocking issues.
+    const whatsappWindow = window.open(
+      "about:blank",
+      "_blank"
+    );
+
+    try {
+      const response = await fetch(API_URL, {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+        },
+        body: JSON.stringify(formData),
+      });
+
+      const data = await response.json();
+
+      if (!response.ok || !data.success) {
+        throw new Error(
+          data.message || "Unable to submit your enquiry."
+        );
+      }
+
+      const whatsappMessage = `
 Hello AISHA INFOTECH,
 
 I would like to discuss a project.
@@ -36,13 +71,43 @@ Service: ${formData.service}
 
 Project Details:
 ${formData.message}
-    `;
+      `;
 
-    const whatsappURL = `https://wa.me/${whatsappNumber}?text=${encodeURIComponent(
-      whatsappMessage
-    )}`;
+      const whatsappURL = `https://wa.me/${whatsappNumber}?text=${encodeURIComponent(
+        whatsappMessage
+      )}`;
 
-    window.open(whatsappURL, "_blank", "noopener,noreferrer");
+      setSuccess(
+        "Your enquiry has been saved successfully. Opening WhatsApp..."
+      );
+
+      if (whatsappWindow) {
+        whatsappWindow.location.href = whatsappURL;
+      } else {
+        window.location.href = whatsappURL;
+      }
+
+      setFormData({
+        name: "",
+        email: "",
+        phone: "",
+        service: "",
+        message: "",
+      });
+    } catch (err) {
+      if (whatsappWindow && !whatsappWindow.closed) {
+        whatsappWindow.close();
+      }
+
+      console.error("Contact Form Error:", err);
+
+      setError(
+        err.message ||
+        "Something went wrong. Please try again."
+      );
+    } finally {
+      setLoading(false);
+    }
   };
 
   return (
@@ -140,6 +205,7 @@ ${formData.message}
                       placeholder="Enter your full name"
                       value={formData.name}
                       onChange={handleChange}
+                      maxLength={150}
                       required
                     />
                   </div>
@@ -158,6 +224,7 @@ ${formData.message}
                         placeholder="Enter your email"
                         value={formData.email}
                         onChange={handleChange}
+                        maxLength={254}
                         required
                       />
                     </div>
@@ -176,6 +243,7 @@ ${formData.message}
                         value={formData.phone}
                         onChange={handleChange}
                         pattern="[0-9+\-\s()]{10,15}"
+                        maxLength={20}
                         required
                       />
                     </div>
@@ -234,11 +302,26 @@ ${formData.message}
                     ></textarea>
                   </div>
 
+                  {error && (
+                    <div className="alert alert-danger" role="alert">
+                      {error}
+                    </div>
+                  )}
+
+                  {success && (
+                    <div className="alert alert-success" role="status">
+                      {success}
+                    </div>
+                  )}
+
                   <button
                     type="submit"
                     className="btn btn-dark w-100 contact-submit-btn"
+                    disabled={loading}
                   >
-                    Send Enquiry on WhatsApp →
+                    {loading
+                      ? "Submitting Enquiry..."
+                      : "Send Enquiry on WhatsApp →"}
                   </button>
 
                 </form>
